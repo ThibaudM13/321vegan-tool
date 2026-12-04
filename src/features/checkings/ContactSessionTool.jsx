@@ -6,7 +6,10 @@ import Heading from "@/ui/Heading";
 import Spinner from "@/ui/Spinner";
 import ValidatorProgress from "@/ui/ValidatorProgress";
 
-import { useContactSessionProducts } from "./useContactSessionProducts";
+import {
+  useContactSessionProducts,
+  matchesSessionFilters,
+} from "./useContactSessionProducts";
 import ContactSessionSetup from "./ContactSessionSetup";
 import ContactSessionCard from "./ContactSessionCard";
 
@@ -30,21 +33,14 @@ const CompletedText = styled.p`
 // 3 phases managed by the "phase" state : setup -> contacting -> completed
 function ContactSessionTool() {
   const [phase, setPhase] = useState("setup");
-  const [selectedStates, setSelectedStates] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [productSnapshot, setProductSnapshot] = useState([]);
 
-  const { isPending, products } = useContactSessionProducts(
-    selectedStates,
-    true,
-  );
+  const { isPending, products } = useContactSessionProducts(true);
 
   // Shuffle to reduce collision risk when multiple contributors contact brands at the same time
-  function handleStart(states) {
-    const filtered =
-      states.length > 0
-        ? products?.filter((p) => states.includes(p.state)) || []
-        : products || [];
+  function handleStart(filters) {
+    const filtered = products.filter((p) => matchesSessionFilters(p, filters));
 
     const shuffled = [...filtered];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -52,7 +48,6 @@ function ContactSessionTool() {
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    setSelectedStates(states);
     setProductSnapshot(shuffled);
     setCurrentIndex(0);
     setPhase("contacting");
@@ -84,7 +79,6 @@ function ContactSessionTool() {
     setPhase("setup");
     setCurrentIndex(0);
     setProductSnapshot([]);
-    setSelectedStates([]);
   }
 
   if (phase === "setup") {

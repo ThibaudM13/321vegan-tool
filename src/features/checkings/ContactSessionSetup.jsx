@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PRODUCT_STATES } from "@/utils/constants";
+import { PRODUCT_TYPES } from "@/utils/constants";
 
 import Button from "@/ui/Button";
 import Checkbox from "@/ui/Checkbox";
@@ -8,6 +8,12 @@ import Heading from "@/ui/Heading";
 import Tag from "@/ui/Tag";
 
 import styled from "styled-components";
+
+import {
+  CONTACT_OPTIONS,
+  contactOptionOf,
+  matchesSessionFilters,
+} from "./useContactSessionProducts";
 
 const SetupContainer = styled.div`
   display: flex;
@@ -19,13 +25,24 @@ const SetupContainer = styled.div`
   border-radius: var(--border-radius-md);
 `;
 
-const StateList = styled.div`
+const FilterGroup = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
 `;
 
-const StateItem = styled.div`
+const FilterGroupTitle = styled.h3`
+  font-size: 1.6rem;
+  font-weight: 600;
+`;
+
+const FilterList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+`;
+
+const FilterItem = styled.div`
   display: flex;
   align-items: center;
   gap: 1.2rem;
@@ -36,10 +53,9 @@ const CountText = styled.p`
   color: var(--color-grey-500);
 `;
 
-const SESSION_STATES = ["NEED_CONTACT", "WAITING_BRAND_REPLY"];
-
-// Same idea as the product ValidatorSetup: pick the contact states to work on.
-// It also shows the count of products for each state, and the total count of products in the session.
+// Session setup for contacting brands: pick whether the brand has a contact
+// channel (mail or form) and which product types to include.
+// If nothing is selected in a group, everything in that group is included.
 function ContactSessionSetup({
   onStart,
   products,
@@ -48,58 +64,90 @@ function ContactSessionSetup({
   actionLabel = "Commencer la session",
   countLabel = "à contacter",
 }) {
-  const [selectedStates, setSelectedStates] = useState([]);
+  const [selectedContacts, setSelectedContacts] = useState([]);
+  const [selectedTypes, setSelectedTypes] = useState([]);
 
-  function handleToggle(state) {
-    setSelectedStates((prev) =>
-      prev.includes(state)
-        ? prev.filter((s) => s !== state)
-        : [...prev, state],
-    );
+  function toggle(setter) {
+    return (value) =>
+      setter((prev) =>
+        prev.includes(value)
+          ? prev.filter((v) => v !== value)
+          : [...prev, value],
+      );
   }
 
-  const filteredCount =
-    selectedStates.length > 0
-      ? products?.filter((p) => selectedStates.includes(p.state)).length || 0
-      : products?.length || 0;
+  const filteredCount = products.filter((p) =>
+    matchesSessionFilters(p, {
+      contacts: selectedContacts,
+      types: selectedTypes,
+    }),
+  ).length;
 
   return (
     <SetupContainer>
       <Heading as="h2">{title}</Heading>
       <p>
-        Sélectionnez les états des produits que vous souhaitez contacter. Les
-        produits seront présentés un par un. <br />
-        Si aucun état n'est sélectionné, tous les produits seront inclus dans
-        la session. <br />
+        Sélectionnez les marques et les types de produits que vous souhaitez
+        contacter. Les produits seront présentés un par un. <br />
+        Si rien n'est sélectionné dans un groupe, tout le groupe est inclus
+        dans la session. <br />
         Merci pour votre contribution ! 💚
       </p>
 
-      <StateList>
-        {SESSION_STATES.map((key) => {
-          const { color, label } = PRODUCT_STATES[key];
-          const count = products?.filter((p) => p.state === key).length || 0;
-          return (
-            <StateItem key={key}>
-              <Checkbox
-                name={`state-${key}`}
-                checked={selectedStates.includes(key)}
-                onChange={() => handleToggle(key)}
-                disabled={count <= 0}
-              >
-                <Tag type={color}>{label}</Tag>
-                <CountText>({count})</CountText>
-              </Checkbox>
-            </StateItem>
-          );
-        })}
-      </StateList>
+      <FilterGroup>
+        <FilterGroupTitle>Contact de la marque</FilterGroupTitle>
+        <FilterList>
+          {Object.entries(CONTACT_OPTIONS).map(([key, label]) => {
+            const count =
+              products.filter((p) => contactOptionOf(p) === key).length || 0;
+            return (
+              <FilterItem key={key}>
+                <Checkbox
+                  name={`contact-${key}`}
+                  checked={selectedContacts.includes(key)}
+                  onChange={toggle(setSelectedContacts)(key)}
+                  disabled={count <= 0}
+                >
+                  {label}
+                  <CountText>({count})</CountText>
+                </Checkbox>
+              </FilterItem>
+            );
+          })}
+        </FilterList>
+      </FilterGroup>
+
+      <FilterGroup>
+        <FilterGroupTitle>Type de produit</FilterGroupTitle>
+        <FilterList>
+          {Object.entries(PRODUCT_TYPES).map(([key, { color, label }]) => {
+            const count =
+              products.filter((p) => p.product_type === key).length || 0;
+            return (
+              <FilterItem key={key}>
+                <Checkbox
+                  name={`type-${key}`}
+                  checked={selectedTypes.includes(key)}
+                  onChange={toggle(setSelectedTypes)(key)}
+                  disabled={count <= 0}
+                >
+                  <Tag type={color}>{label}</Tag>
+                  <CountText>({count})</CountText>
+                </Checkbox>
+              </FilterItem>
+            );
+          })}
+        </FilterList>
+      </FilterGroup>
 
       <CountText>
         {filteredCount} produit{filteredCount !== 1 ? "s" : ""} {countLabel}
       </CountText>
 
       <Button
-        onClick={() => onStart(selectedStates)}
+        onClick={() =>
+          onStart({ contacts: selectedContacts, types: selectedTypes })
+        }
         disabled={filteredCount === 0 || isPending}
       >
         {actionLabel}
