@@ -92,7 +92,11 @@ function ContactSessionTool() {
     );
   }
 
-  if (phase === "completed") {
+  const currentProduct = productSnapshot[currentIndex];
+  const showCompleted =
+    phase === "completed" || (phase === "contacting" && !currentProduct);
+
+  if (showCompleted) {
     return (
       <CompletedContainer>
         <Heading as="h2">Session terminée</Heading>
@@ -102,13 +106,6 @@ function ContactSessionTool() {
         <Button onClick={handleQuit}>Retour</Button>
       </CompletedContainer>
     );
-  }
-
-  const currentProduct = productSnapshot[currentIndex];
-
-  if (!currentProduct) {
-    setPhase("completed");
-    return null;
   }
 
   return (
