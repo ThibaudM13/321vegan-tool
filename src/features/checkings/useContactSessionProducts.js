@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getSearchProducts } from "@/services/apiProducts";
+import { useCountProducts } from "@/features/dashboard/useCountProducts";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 
-// Same limit as the product validator: more would cause issues on backend side
-// due to limitations of the search endpoint.
-const SESSION_PAGE_SIZE = 100;
+// 20 products per session is already a lot of brand contacts for a single contributor.
+const SESSION_PAGE_SIZE = 20;
 
 // TO_INVESTIGATE ("Cosmétique à vérif") is the contact state used for
 // cosmetic and household products instead of NEED_CONTACT.
@@ -13,6 +13,10 @@ const CONTACT_STATES = [
   "NEED_CONTACT",
   "WAITING_BRAND_REPLY",
   "TO_INVESTIGATE",
+];
+
+const SESSION_FILTERS = [
+  { field: "state__in", value: CONTACT_STATES.join(",") },
 ];
 
 export const CONTACT_OPTIONS = {
@@ -41,7 +45,7 @@ export function matchesSessionFilters(product, { contacts = [], types = [] }) {
 }
 
 export function useContactSessionProducts(enabled = false) {
-  const filters = [{ field: "state__in", value: CONTACT_STATES.join(",") }];
+  const filters = SESSION_FILTERS;
   const sortBy = "requested_on-desc";
 
   const {
@@ -61,4 +65,37 @@ export function useContactSessionProducts(enabled = false) {
   });
 
   return { isPending, error, products: products || [], totalCount };
+}
+
+// Real totals per category, straight from the count endpoint, so the setup
+// shows the true number of products to handle even though the session itself
+// is capped at SESSION_PAGE_SIZE items.
+export function useContactSessionCounts() {
+  const { count: total } = useCountProducts(SESSION_FILTERS);
+  const { count: withoutContact } = useCountProducts([
+    ...SESSION_FILTERS,
+    { field: "brand_contact", value: "none" },
+  ]);
+  const { count: food } = useCountProducts([
+    ...SESSION_FILTERS,
+    { field: "product_type", value: "FOOD" },
+  ]);
+  const { count: cosmetic } = useCountProducts([
+    ...SESSION_FILTERS,
+    { field: "product_type", value: "COSMETIC" },
+  ]);
+  const { count: household } = useCountProducts([
+    ...SESSION_FILTERS,
+    { field: "product_type", value: "HOUSEHOLD" },
+  ]);
+
+  const counts = {
+    WITH_CONTACT: Math.max((total || 0) - (withoutContact || 0), 0),
+    WITHOUT_CONTACT: withoutContact || 0,
+    FOOD: food || 0,
+    COSMETIC: cosmetic || 0,
+    HOUSEHOLD: household || 0,
+  };
+
+  return { counts, total: total || 0 };
 }

@@ -11,7 +11,6 @@ import styled from "styled-components";
 
 import {
   CONTACT_OPTIONS,
-  contactOptionOf,
   matchesSessionFilters,
 } from "./useContactSessionProducts";
 
@@ -55,10 +54,12 @@ const CountText = styled.p`
 
 // Session setup for contacting brands: pick whether the brand has a contact
 // channel (mail or form) and which product types to include.
+// Each category shows its real total from the count endpoint.
 // If nothing is selected in a group, everything in that group is included.
 function ContactSessionSetup({
   onStart,
   products,
+  counts,
   isPending,
   title = "Session de contact des marques",
   actionLabel = "Commencer la session",
@@ -95,7 +96,8 @@ function ContactSessionSetup({
       <Heading as="h2">{title}</Heading>
       <p>
         Sélectionnez les marques et les types de produits que vous souhaitez
-        contacter. Les produits seront présentés un par un. <br />
+        contacter. Les produits seront présentés un par un (20 maximum par
+        session). <br />
         Si rien n'est sélectionné dans un groupe, tout le groupe est inclus
         dans la session. <br />
         Merci pour votre contribution ! 💚
@@ -105,8 +107,7 @@ function ContactSessionSetup({
         <FilterGroupTitle>Contact de la marque</FilterGroupTitle>
         <FilterList>
           {Object.entries(CONTACT_OPTIONS).map(([key, label]) => {
-            const count =
-              products.filter((p) => contactOptionOf(p) === key).length || 0;
+            const count = counts?.[key] || 0;
             return (
               <FilterItem key={key}>
                 <Checkbox
@@ -128,8 +129,7 @@ function ContactSessionSetup({
         <FilterGroupTitle>Type de produit</FilterGroupTitle>
         <FilterList>
           {Object.entries(PRODUCT_TYPES).map(([key, { color, label }]) => {
-            const count =
-              products.filter((p) => p.product_type === key).length || 0;
+            const count = counts?.[key] || 0;
             return (
               <FilterItem key={key}>
                 <Checkbox
