@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getSearchProducts } from "@/services/apiProducts";
-import { useCountProducts } from "@/features/dashboard/useCountProducts";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 
 // 20 products per session is already a lot of brand contacts for a single contributor.
@@ -81,44 +80,49 @@ function useSessionSearchCount(filters) {
   return data?.count || 0;
 }
 
-// Real totals, counted exactly like the dashboard does: one /products/count
-// query per contact state, then summed.
-export function useContactSessionCounts() {
-  const needContact = useCountProducts([
-    { field: "state", value: "NEED_CONTACT" },
-  ]);
-  const toInvestigate = useCountProducts([
-    { field: "state", value: "TO_INVESTIGATE" },
-  ]);
+// Product type counts for the currently selected contact option (used by the
+// setup so they update when the user checks avec/sans contact).
+// brand_contact only accepts email/form/none (no __in), so "with contact"
+// is computed as type total minus type "none".
+export function useTypeOptionCounts(contacts) {
+  const onlyWithout =
+    contacts.length === 1 && contacts[0] === "WITHOUT_CONTACT";
+  const onlyWith = contacts.length === 1 && contacts[0] === "WITH_CONTACT";
 
-  const total = (needContact.count || 0) + (toInvestigate.count || 0);
+  function typeFilters(type) {
+    return [
+      { field: "state__in", value: TYPE_STATES[type].join(",") },
+      { field: "product_type", value: type },
+    ];
+  }
 
-  const withoutContact = useSessionSearchCount([
-    ...SESSION_FILTERS,
+  const foodAll = useSessionSearchCount(typeFilters("FOOD"));
+  const foodNone = useSessionSearchCount([
+    ...typeFilters("FOOD"),
     { field: "brand_contact", value: "none" },
   ]);
-  const food = useSessionSearchCount([
-    { field: "state__in", value: TYPE_STATES.FOOD.join(",") },
-    { field: "product_type", value: "FOOD" },
+  const cosmeticAll = useSessionSearchCount(typeFilters("COSMETIC"));
+  const cosmeticNone = useSessionSearchCount([
+    ...typeFilters("COSMETIC"),
+    { field: "brand_contact", value: "none" },
   ]);
-  const cosmetic = useSessionSearchCount([
-    { field: "state__in", value: TYPE_STATES.COSMETIC.join(",") },
-    { field: "product_type", value: "COSMETIC" },
-  ]);
-  const household = useSessionSearchCount([
-    { field: "state__in", value: TYPE_STATES.HOUSEHOLD.join(",") },
-    { field: "product_type", value: "HOUSEHOLD" },
+  const householdAll = useSessionSearchCount(typeFilters("HOUSEHOLD"));
+  const householdNone = useSessionSearchCount([
+    ...typeFilters("HOUSEHOLD"),
+    { field: "brand_contact", value: "none" },
   ]);
 
-  const counts = {
-    WITH_CONTACT: Math.max(total - withoutContact, 0),
-    WITHOUT_CONTACT: withoutContact,
-    FOOD: food,
-    COSMETIC: cosmetic,
-    HOUSEHOLD: household,
+  function pick(all, none) {
+    if (onlyWithout) return none;
+    if (onlyWith) return Math.max(all - none, 0);
+    return all;
+  }
+
+  return {
+    FOOD: pick(foodAll, foodNone),
+    COSMETIC: pick(cosmeticAll, cosmeticNone),
+    HOUSEHOLD: pick(householdAll, householdNone),
   };
-
-  return { counts, total };
 }
 
 // Filters for a given type selection. The state scope depends on the

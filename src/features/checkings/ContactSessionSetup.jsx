@@ -13,6 +13,7 @@ import {
   CONTACT_OPTIONS,
   useContactOptionCounts,
   useSessionFilteredCount,
+  useTypeOptionCounts,
 } from "./useContactSessionProducts";
 
 const SetupContainer = styled.div`
@@ -59,7 +60,6 @@ const CountText = styled.p`
 // If nothing is selected in a group, everything in that group is included.
 function ContactSessionSetup({
   onStart,
-  counts,
   isPending,
   title = "Session de contact des marques",
   actionLabel = "Commencer la session",
@@ -68,9 +68,10 @@ function ContactSessionSetup({
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
 
-  // Contact counts follow the selected types (FOOD scope differs from
-  // cosmetic/household), so they refresh when the type checkboxes change.
+  // Each group's counts follow the other group's selection, so both
+  // refresh when a checkbox changes.
   const contactCounts = useContactOptionCounts(selectedTypes);
+  const typeCounts = useTypeOptionCounts(selectedContacts);
 
   function handleToggleContact(value) {
     setSelectedContacts((prev) =>
@@ -131,7 +132,7 @@ function ContactSessionSetup({
         <FilterGroupTitle>Type de produit</FilterGroupTitle>
         <FilterList>
           {Object.entries(PRODUCT_TYPES).map(([key, { color, label }]) => {
-            const count = counts?.[key] || 0;
+            const count = typeCounts?.[key] || 0;
             return (
               <FilterItem key={key}>
                 <Checkbox

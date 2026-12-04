@@ -8,7 +8,6 @@ import ValidatorProgress from "@/ui/ValidatorProgress";
 
 import {
   useContactSessionProducts,
-  useContactSessionCounts,
   matchesSessionFilters,
 } from "./useContactSessionProducts";
 import ContactSessionSetup from "./ContactSessionSetup";
@@ -74,7 +73,6 @@ function ContactSessionTool() {
   }, [phase, currentIndex, productSnapshot]);
 
   const { isPending, products } = useContactSessionProducts(true);
-  const { counts } = useContactSessionCounts();
 
   // Shuffle to reduce collision risk when multiple contributors contact brands at the same time
   function handleStart(filters) {
@@ -118,11 +116,7 @@ function ContactSessionTool() {
   if (phase === "setup") {
     if (isPending) return <Spinner />;
     return (
-      <ContactSessionSetup
-        onStart={handleStart}
-        counts={counts}
-        isPending={isPending}
-      />
+      <ContactSessionSetup onStart={handleStart} isPending={isPending} />
     );
   }
 
