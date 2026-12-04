@@ -7,16 +7,19 @@ import { productsKeys } from "@/features/products/queryKeyFactory";
 // 20 products per session is already a lot of brand contacts for a single contributor.
 const SESSION_PAGE_SIZE = 20;
 
-// TO_INVESTIGATE ("Cosmétique à vérif") is the contact state used for
-// cosmetic and household products instead of NEED_CONTACT.
-const CONTACT_STATES = [
-  "NEED_CONTACT",
-  "WAITING_BRAND_REPLY",
-  "TO_INVESTIGATE",
-];
+// Only products that still need to be contacted: NEED_CONTACT everywhere,
+// plus TO_INVESTIGATE ("Cosmétique à vérif") for cosmetic and household products.
+// WAITING_BRAND_REPLY ("Contacté") is already contacted, so it is out of scope.
+const SESSION_STATES = ["NEED_CONTACT", "TO_INVESTIGATE"];
+
+const TYPE_STATES = {
+  FOOD: ["NEED_CONTACT"],
+  COSMETIC: ["NEED_CONTACT", "TO_INVESTIGATE"],
+  HOUSEHOLD: ["NEED_CONTACT", "TO_INVESTIGATE"],
+};
 
 const SESSION_FILTERS = [
-  { field: "state__in", value: CONTACT_STATES.join(",") },
+  { field: "state__in", value: SESSION_STATES.join(",") },
 ];
 
 export const CONTACT_OPTIONS = {
@@ -84,32 +87,26 @@ export function useContactSessionCounts() {
   const needContact = useCountProducts([
     { field: "state", value: "NEED_CONTACT" },
   ]);
-  const waitingReply = useCountProducts([
-    { field: "state", value: "WAITING_BRAND_REPLY" },
-  ]);
   const toInvestigate = useCountProducts([
     { field: "state", value: "TO_INVESTIGATE" },
   ]);
 
-  const total =
-    (needContact.count || 0) +
-    (waitingReply.count || 0) +
-    (toInvestigate.count || 0);
+  const total = (needContact.count || 0) + (toInvestigate.count || 0);
 
   const withoutContact = useSessionSearchCount([
     ...SESSION_FILTERS,
     { field: "brand_contact", value: "none" },
   ]);
   const food = useSessionSearchCount([
-    ...SESSION_FILTERS,
+    { field: "state__in", value: TYPE_STATES.FOOD.join(",") },
     { field: "product_type", value: "FOOD" },
   ]);
   const cosmetic = useSessionSearchCount([
-    ...SESSION_FILTERS,
+    { field: "state__in", value: TYPE_STATES.COSMETIC.join(",") },
     { field: "product_type", value: "COSMETIC" },
   ]);
   const household = useSessionSearchCount([
-    ...SESSION_FILTERS,
+    { field: "state__in", value: TYPE_STATES.HOUSEHOLD.join(",") },
     { field: "product_type", value: "HOUSEHOLD" },
   ]);
 
@@ -125,8 +122,17 @@ export function useContactSessionCounts() {
 }
 
 // Real number of products matching the current setup selection.
+// The state scope depends on the selected types: FOOD only looks at
+// NEED_CONTACT, cosmetic/household also include TO_INVESTIGATE.
 export function useSessionFilteredCount(contacts, types) {
-  const filters = [...SESSION_FILTERS];
+  const states =
+    types.length === 0 ||
+    types.includes("COSMETIC") ||
+    types.includes("HOUSEHOLD")
+      ? SESSION_STATES
+      : TYPE_STATES.FOOD;
+
+  const filters = [{ field: "state__in", value: states.join(",") }];
   if (contacts.length === 1) {
     filters.push(
       contacts[0] === "WITHOUT_CONTACT"
