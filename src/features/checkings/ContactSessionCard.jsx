@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import {
   HiAtSymbol,
   HiArrowTopRightOnSquare,
@@ -19,7 +20,9 @@ import Tag from "@/ui/Tag";
 
 import styled from "styled-components";
 
+import ProductHistory from "@/features/products/ProductHistory";
 import CreateCheckingForm from "./CreateCheckingForm";
+import CheckingTable from "./CheckingTable";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
 
 const CardHeader = styled.div`
@@ -73,10 +76,18 @@ const BrandLine = styled.div`
   }
 `;
 
+const BrandLink = styled.button`
+  font-weight: 600;
+  color: var(--color-brand-600);
+  text-decoration: underline;
+`;
+
 // Card shown for each product during a contact session.
 // It reuses the existing contact workflow: generate a message, then register the contact.
 function ContactSessionCard({ product, onClose }) {
+  const navigate = useNavigate();
   const {
+    id: productId,
     ean,
     name,
     image,
@@ -84,6 +95,7 @@ function ContactSessionCard({ product, onClose }) {
     problem_description,
     state,
     product_type,
+    checkings,
   } = product;
 
   return (
@@ -103,7 +115,7 @@ function ContactSessionCard({ product, onClose }) {
       <Section>
         <CardBody>
           {image && (
-            <ImageZoom src={`${S3_STORAGE_URL}/${image}`} height={120} width={120} />
+            <ImageZoom src={`${S3_STORAGE_URL}/${image}`} height={80} width={80} />
           )}
 
           <DetailList>
@@ -120,7 +132,9 @@ function ContactSessionCard({ product, onClose }) {
               </DetailLabel>
               {brand ? (
                 <BrandLine>
-                  <span>{brand.name}</span>
+                  <BrandLink onClick={() => navigate(`/brands/${brand.id}`)}>
+                    {brand.name}
+                  </BrandLink>
                   {brand.root_email && (
                     <a href={`mailto:${brand.root_email}`} title={brand.root_email}>
                       <HiAtSymbol />
@@ -152,12 +166,33 @@ function ContactSessionCard({ product, onClose }) {
         </CardBody>
       </Section>
 
+      {checkings?.length > 0 && (
+        <Section>
+          <Heading as="h3">Prises de contact</Heading>
+          <CheckingTable checkings={checkings} product={product} />
+        </Section>
+      )}
+
+      <Section>
+        <Heading as="h3">Historique des modifications</Heading>
+        <ProductHistory productId={productId} />
+      </Section>
+
       <Section>
         <Modal>
           <ButtonGroup $variation="end">
             <Modal.Open opens="generate-message">
               <Button $variation="warning">Générer un message</Button>
             </Modal.Open>
+            {brand?.root_contact_form_url && (
+              <a
+                href={brand.root_contact_form_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Button $variation="secondary">Ouvrir le formulaire</Button>
+              </a>
+            )}
             <Modal.Open opens="register-contact">
               <Button $variation="warning">Marquer comme contacté</Button>
             </Modal.Open>
