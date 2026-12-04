@@ -11,6 +11,7 @@ import { PRODUCT_STATES, PRODUCT_TYPES, S3_STORAGE_URL } from "@/utils/constants
 import Modal from "@/ui/Modal";
 import Button from "@/ui/Button";
 import ButtonGroup from "@/ui/ButtonGroup";
+import ButtonText from "@/ui/ButtonText";
 import DataBox from "@/ui/DataBox";
 import Heading from "@/ui/Heading";
 import ImageZoom from "@/ui/ImageZoom";
@@ -76,12 +77,6 @@ const BrandLine = styled.div`
   }
 `;
 
-const BrandLink = styled.button`
-  font-weight: 600;
-  color: var(--color-brand-600);
-  text-decoration: underline;
-`;
-
 // Card shown for each product during a contact session.
 // It reuses the existing contact workflow: generate a message, then register the contact.
 function ContactSessionCard({ product, onClose }) {
@@ -115,7 +110,7 @@ function ContactSessionCard({ product, onClose }) {
       <Section>
         <CardBody>
           {image && (
-            <ImageZoom src={`${S3_STORAGE_URL}/${image}`} height={80} width={80} />
+            <ImageZoom src={`${S3_STORAGE_URL}/${image}`} height={60} width={60} />
           )}
 
           <DetailList>
@@ -132,9 +127,9 @@ function ContactSessionCard({ product, onClose }) {
               </DetailLabel>
               {brand ? (
                 <BrandLine>
-                  <BrandLink onClick={() => navigate(`/brands/${brand.id}`)}>
+                  <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
                     {brand.name}
-                  </BrandLink>
+                  </ButtonText>
                   {brand.root_email && (
                     <a href={`mailto:${brand.root_email}`} title={brand.root_email}>
                       <HiAtSymbol />
