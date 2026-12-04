@@ -67,13 +67,20 @@ function ContactSessionSetup({
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
 
-  function toggle(setter) {
-    return (value) =>
-      setter((prev) =>
-        prev.includes(value)
-          ? prev.filter((v) => v !== value)
-          : [...prev, value],
-      );
+  function handleToggleContact(value) {
+    setSelectedContacts((prev) =>
+      prev.includes(value)
+        ? prev.filter((v) => v !== value)
+        : [...prev, value],
+    );
+  }
+
+  function handleToggleType(value) {
+    setSelectedTypes((prev) =>
+      prev.includes(value)
+        ? prev.filter((v) => v !== value)
+        : [...prev, value],
+    );
   }
 
   const filteredCount = products.filter((p) =>
@@ -105,7 +112,7 @@ function ContactSessionSetup({
                 <Checkbox
                   name={`contact-${key}`}
                   checked={selectedContacts.includes(key)}
-                  onChange={toggle(setSelectedContacts)(key)}
+                  onChange={() => handleToggleContact(key)}
                   disabled={count <= 0}
                 >
                   {label}
@@ -128,7 +135,7 @@ function ContactSessionSetup({
                 <Checkbox
                   name={`type-${key}`}
                   checked={selectedTypes.includes(key)}
-                  onChange={toggle(setSelectedTypes)(key)}
+                  onChange={() => handleToggleType(key)}
                   disabled={count <= 0}
                 >
                   <Tag type={color}>{label}</Tag>

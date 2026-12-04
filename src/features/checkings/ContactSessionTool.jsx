@@ -54,25 +54,21 @@ function ContactSessionTool() {
   }
 
   const handleProductComplete = useCallback(() => {
-    setCurrentIndex((prev) => {
-      const next = prev + 1;
-      if (next >= productSnapshot.length) {
-        setPhase("completed");
-        return prev;
-      }
-      return next;
-    });
-  }, [productSnapshot.length]);
+    const next = currentIndex + 1;
+    if (next >= productSnapshot.length) {
+      setPhase("completed");
+    } else {
+      setCurrentIndex(next);
+    }
+  }, [currentIndex, productSnapshot.length]);
 
   function handleSkip() {
-    setCurrentIndex((prev) => {
-      const next = prev + 1;
-      if (next >= productSnapshot.length) {
-        setPhase("completed");
-        return prev;
-      }
-      return next;
-    });
+    const next = currentIndex + 1;
+    if (next >= productSnapshot.length) {
+      setPhase("completed");
+    } else {
+      setCurrentIndex(next);
+    }
   }
 
   function handleQuit() {
