@@ -7,7 +7,13 @@ import { productsKeys } from "@/features/products/queryKeyFactory";
 // due to limitations of the search endpoint.
 const SESSION_PAGE_SIZE = 100;
 
-const CONTACT_STATES = ["NEED_CONTACT", "WAITING_BRAND_REPLY"];
+// TO_INVESTIGATE ("Cosmétique à vérif") is the contact state used for
+// cosmetic and household products instead of NEED_CONTACT.
+const CONTACT_STATES = [
+  "NEED_CONTACT",
+  "WAITING_BRAND_REPLY",
+  "TO_INVESTIGATE",
+];
 
 export const CONTACT_OPTIONS = {
   WITH_CONTACT: "Avec contact (mail ou formulaire)",
