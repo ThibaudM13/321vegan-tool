@@ -124,6 +124,8 @@ export function useContactSessionCounts() {
 // Real number of products matching the current setup selection.
 // The state scope depends on the selected types: FOOD only looks at
 // NEED_CONTACT, cosmetic/household also include TO_INVESTIGATE.
+// brand_contact only accepts email/form/none (no __in), so "with contact"
+// is computed as scoped total minus scoped "none".
 export function useSessionFilteredCount(contacts, types) {
   const states =
     types.length === 0 ||
@@ -132,20 +134,22 @@ export function useSessionFilteredCount(contacts, types) {
       ? SESSION_STATES
       : TYPE_STATES.FOOD;
 
-  const filters = [{ field: "state__in", value: states.join(",") }];
-  if (contacts.length === 1) {
-    filters.push(
-      contacts[0] === "WITHOUT_CONTACT"
-        ? { field: "brand_contact", value: "none" }
-        : { field: "brand_contact__in", value: "email,form" },
-    );
-  }
+  const baseFilters = [{ field: "state__in", value: states.join(",") }];
   if (types.length > 0) {
-    filters.push(
+    baseFilters.push(
       types.length === 1
         ? { field: "product_type", value: types[0] }
         : { field: "product_type__in", value: types.join(",") },
     );
   }
-  return useSessionSearchCount(filters);
+
+  const all = useSessionSearchCount(baseFilters);
+  const withoutContact = useSessionSearchCount([
+    ...baseFilters,
+    { field: "brand_contact", value: "none" },
+  ]);
+
+  if (contacts.length !== 1) return all;
+  if (contacts[0] === "WITHOUT_CONTACT") return withoutContact;
+  return Math.max(all - withoutContact, 0);
 }
