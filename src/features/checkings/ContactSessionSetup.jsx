@@ -11,6 +11,7 @@ import styled from "styled-components";
 
 import {
   CONTACT_OPTIONS,
+  useContactOptionCounts,
   useSessionFilteredCount,
 } from "./useContactSessionProducts";
 
@@ -67,6 +68,10 @@ function ContactSessionSetup({
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
 
+  // Contact counts follow the selected types (FOOD scope differs from
+  // cosmetic/household), so they refresh when the type checkboxes change.
+  const contactCounts = useContactOptionCounts(selectedTypes);
+
   function handleToggleContact(value) {
     setSelectedContacts((prev) =>
       prev.includes(value)
@@ -104,7 +109,7 @@ function ContactSessionSetup({
         <FilterGroupTitle>Contact de la marque</FilterGroupTitle>
         <FilterList>
           {Object.entries(CONTACT_OPTIONS).map(([key, label]) => {
-            const count = counts?.[key] || 0;
+            const count = contactCounts?.[key] || 0;
             return (
               <FilterItem key={key}>
                 <Checkbox

@@ -121,12 +121,10 @@ export function useContactSessionCounts() {
   return { counts, total };
 }
 
-// Real number of products matching the current setup selection.
-// The state scope depends on the selected types: FOOD only looks at
-// NEED_CONTACT, cosmetic/household also include TO_INVESTIGATE.
-// brand_contact only accepts email/form/none (no __in), so "with contact"
-// is computed as scoped total minus scoped "none".
-export function useSessionFilteredCount(contacts, types) {
+// Filters for a given type selection. The state scope depends on the
+// selected types: FOOD only looks at NEED_CONTACT, cosmetic/household
+// also include TO_INVESTIGATE.
+function scopedFilters(types) {
   const states =
     types.length === 0 ||
     types.includes("COSMETIC") ||
@@ -134,20 +132,44 @@ export function useSessionFilteredCount(contacts, types) {
       ? SESSION_STATES
       : TYPE_STATES.FOOD;
 
-  const baseFilters = [{ field: "state__in", value: states.join(",") }];
+  const filters = [{ field: "state__in", value: states.join(",") }];
   if (types.length > 0) {
-    baseFilters.push(
+    filters.push(
       types.length === 1
         ? { field: "product_type", value: types[0] }
         : { field: "product_type__in", value: types.join(",") },
     );
   }
+  return filters;
+}
 
+// brand_contact only accepts email/form/none (no __in), so "with contact"
+// is computed as scoped total minus scoped "none".
+function useScopedContactCounts(baseFilters) {
   const all = useSessionSearchCount(baseFilters);
   const withoutContact = useSessionSearchCount([
     ...baseFilters,
     { field: "brand_contact", value: "none" },
   ]);
+  return {
+    all,
+    withoutContact,
+    counts: {
+      WITH_CONTACT: Math.max(all - withoutContact, 0),
+      WITHOUT_CONTACT: withoutContact,
+    },
+  };
+}
+
+// Contact option counts for the currently selected types (used by the setup
+// so they update when the user checks alimentaire / cosmétique / entretien).
+export function useContactOptionCounts(types) {
+  return useScopedContactCounts(scopedFilters(types)).counts;
+}
+
+// Real number of products matching the current setup selection.
+export function useSessionFilteredCount(contacts, types) {
+  const { all, withoutContact } = useScopedContactCounts(scopedFilters(types));
 
   if (contacts.length !== 1) return all;
   if (contacts[0] === "WITHOUT_CONTACT") return withoutContact;
