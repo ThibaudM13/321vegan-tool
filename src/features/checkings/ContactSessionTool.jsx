@@ -7,6 +7,7 @@ import Spinner from "@/ui/Spinner";
 import ValidatorProgress from "@/ui/ValidatorProgress";
 
 import {
+  buildSessionFilters,
   useContactSessionProducts,
   matchesSessionFilters,
 } from "./useContactSessionProducts";
@@ -72,11 +73,32 @@ function ContactSessionTool() {
     }
   }, [phase, currentIndex, productSnapshot]);
 
-  const { isPending, products } = useContactSessionProducts(true);
+  // Selection lives here so the session list is fetched with the active
+  // filters (each selection gets its own query, so the pool is not always
+  // the same 20 products).
+  const [contacts, setContacts] = useState([]);
+  const [types, setTypes] = useState([]);
+
+  const sessionFilters = buildSessionFilters(types, contacts);
+  const { isPending, products } = useContactSessionProducts(
+    sessionFilters,
+    true,
+  );
+
+  function toggleInList(setter) {
+    return (value) =>
+      setter((prev) =>
+        prev.includes(value)
+          ? prev.filter((v) => v !== value)
+          : [...prev, value],
+      );
+  }
 
   // Shuffle to reduce collision risk when multiple contributors contact brands at the same time
-  function handleStart(filters) {
-    const filtered = products.filter((p) => matchesSessionFilters(p, filters));
+  function handleStart() {
+    const filtered = products.filter((p) =>
+      matchesSessionFilters(p, { contacts, types }),
+    );
 
     const shuffled = [...filtered];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -111,12 +133,21 @@ function ContactSessionTool() {
     setPhase("setup");
     setCurrentIndex(0);
     setProductSnapshot([]);
+    setContacts([]);
+    setTypes([]);
   }
 
   if (phase === "setup") {
     if (isPending) return <Spinner />;
     return (
-      <ContactSessionSetup onStart={handleStart} isPending={isPending} />
+      <ContactSessionSetup
+        onStart={handleStart}
+        isPending={isPending}
+        contacts={contacts}
+        types={types}
+        onToggleContact={toggleInList(setContacts)}
+        onToggleType={toggleInList(setTypes)}
+      />
     );
   }
 

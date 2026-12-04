@@ -17,10 +17,6 @@ const TYPE_STATES = {
   HOUSEHOLD: ["NEED_CONTACT", "TO_INVESTIGATE"],
 };
 
-const SESSION_FILTERS = [
-  { field: "state__in", value: SESSION_STATES.join(",") },
-];
-
 export const CONTACT_OPTIONS = {
   WITH_CONTACT: "Avec contact (mail ou formulaire)",
   WITHOUT_CONTACT: "Sans contact",
@@ -46,8 +42,19 @@ export function matchesSessionFilters(product, { contacts = [], types = [] }) {
   return contactMatch && typeMatch;
 }
 
-export function useContactSessionProducts(enabled = false) {
-  const filters = SESSION_FILTERS;
+// Filters used to fetch the session products: type/state scope from the
+// selected types, plus brand_contact=none server-side when only "without
+// contact" is selected ("with contact" is applied client-side, since
+// brand_contact has no "not none" operator).
+export function buildSessionFilters(types, contacts) {
+  const filters = scopedFilters(types);
+  if (contacts.length === 1 && contacts[0] === "WITHOUT_CONTACT") {
+    filters.push({ field: "brand_contact", value: "none" });
+  }
+  return filters;
+}
+
+export function useContactSessionProducts(filters, enabled = false) {
   const sortBy = "requested_on-desc";
 
   const {

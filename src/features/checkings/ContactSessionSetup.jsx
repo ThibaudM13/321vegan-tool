@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { PRODUCT_TYPES } from "@/utils/constants";
 
 import Button from "@/ui/Button";
@@ -56,43 +54,24 @@ const CountText = styled.p`
 
 // Session setup for contacting brands: pick whether the brand has a contact
 // channel (mail or form) and which product types to include.
-// Each category shows its real total from the count endpoint.
-// If nothing is selected in a group, everything in that group is included.
+// Each category shows its real total, and each group's counts follow the
+// other group's selection. If nothing is selected in a group, everything in
+// that group is included.
 function ContactSessionSetup({
   onStart,
   isPending,
+  contacts,
+  types,
+  onToggleContact,
+  onToggleType,
   title = "Session de contact des marques",
   actionLabel = "Commencer la session",
   countLabel = "à contacter",
 }) {
-  const [selectedContacts, setSelectedContacts] = useState([]);
-  const [selectedTypes, setSelectedTypes] = useState([]);
+  const contactCounts = useContactOptionCounts(types);
+  const typeCounts = useTypeOptionCounts(contacts);
 
-  // Each group's counts follow the other group's selection, so both
-  // refresh when a checkbox changes.
-  const contactCounts = useContactOptionCounts(selectedTypes);
-  const typeCounts = useTypeOptionCounts(selectedContacts);
-
-  function handleToggleContact(value) {
-    setSelectedContacts((prev) =>
-      prev.includes(value)
-        ? prev.filter((v) => v !== value)
-        : [...prev, value],
-    );
-  }
-
-  function handleToggleType(value) {
-    setSelectedTypes((prev) =>
-      prev.includes(value)
-        ? prev.filter((v) => v !== value)
-        : [...prev, value],
-    );
-  }
-
-  const filteredCount = useSessionFilteredCount(
-    selectedContacts,
-    selectedTypes,
-  );
+  const filteredCount = useSessionFilteredCount(contacts, types);
 
   return (
     <SetupContainer>
@@ -115,8 +94,8 @@ function ContactSessionSetup({
               <FilterItem key={key}>
                 <Checkbox
                   name={`contact-${key}`}
-                  checked={selectedContacts.includes(key)}
-                  onChange={() => handleToggleContact(key)}
+                  checked={contacts.includes(key)}
+                  onChange={() => onToggleContact(key)}
                   disabled={count <= 0}
                 >
                   {label}
@@ -137,8 +116,8 @@ function ContactSessionSetup({
               <FilterItem key={key}>
                 <Checkbox
                   name={`type-${key}`}
-                  checked={selectedTypes.includes(key)}
-                  onChange={() => handleToggleType(key)}
+                  checked={types.includes(key)}
+                  onChange={() => onToggleType(key)}
                   disabled={count <= 0}
                 >
                   <Tag type={color}>{label}</Tag>
@@ -155,9 +134,7 @@ function ContactSessionSetup({
       </CountText>
 
       <Button
-        onClick={() =>
-          onStart({ contacts: selectedContacts, types: selectedTypes })
-        }
+        onClick={() => onStart()}
         disabled={filteredCount === 0 || isPending}
       >
         {actionLabel}
