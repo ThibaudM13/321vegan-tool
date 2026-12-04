@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getSearchProducts } from "@/services/apiProducts";
+import { useCountProducts } from "@/features/dashboard/useCountProducts";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 
 // 20 products per session is already a lot of brand contacts for a single contributor.
@@ -67,8 +68,8 @@ export function useContactSessionProducts(enabled = false) {
 }
 
 // Total matching a filter, read from the search endpoint (page 1, size 1).
-// The search endpoint is used on purpose: unlike /products/count, it supports
-// every filter field, including the derived brand_contact one.
+// The search endpoint supports every filter field, including the derived
+// brand_contact one that /products/count does not know.
 function useSessionSearchCount(filters) {
   const { data } = useQuery({
     queryKey: productsKeys.list(filters, "", 1, 1),
@@ -77,10 +78,24 @@ function useSessionSearchCount(filters) {
   return data?.count || 0;
 }
 
-// Real totals per category, so the setup shows the true number of products to
-// handle even though the session itself is capped at SESSION_PAGE_SIZE items.
+// Real totals, counted exactly like the dashboard does: one /products/count
+// query per contact state, then summed.
 export function useContactSessionCounts() {
-  const total = useSessionSearchCount(SESSION_FILTERS);
+  const needContact = useCountProducts([
+    { field: "state", value: "NEED_CONTACT" },
+  ]);
+  const waitingReply = useCountProducts([
+    { field: "state", value: "WAITING_BRAND_REPLY" },
+  ]);
+  const toInvestigate = useCountProducts([
+    { field: "state", value: "TO_INVESTIGATE" },
+  ]);
+
+  const total =
+    (needContact.count || 0) +
+    (waitingReply.count || 0) +
+    (toInvestigate.count || 0);
+
   const withoutContact = useSessionSearchCount([
     ...SESSION_FILTERS,
     { field: "brand_contact", value: "none" },
@@ -107,4 +122,24 @@ export function useContactSessionCounts() {
   };
 
   return { counts, total };
+}
+
+// Real number of products matching the current setup selection.
+export function useSessionFilteredCount(contacts, types) {
+  const filters = [...SESSION_FILTERS];
+  if (contacts.length === 1) {
+    filters.push(
+      contacts[0] === "WITHOUT_CONTACT"
+        ? { field: "brand_contact", value: "none" }
+        : { field: "brand_contact__in", value: "email,form" },
+    );
+  }
+  if (types.length > 0) {
+    filters.push(
+      types.length === 1
+        ? { field: "product_type", value: types[0] }
+        : { field: "product_type__in", value: types.join(",") },
+    );
+  }
+  return useSessionSearchCount(filters);
 }

@@ -11,7 +11,7 @@ import styled from "styled-components";
 
 import {
   CONTACT_OPTIONS,
-  matchesSessionFilters,
+  useSessionFilteredCount,
 } from "./useContactSessionProducts";
 
 const SetupContainer = styled.div`
@@ -58,7 +58,6 @@ const CountText = styled.p`
 // If nothing is selected in a group, everything in that group is included.
 function ContactSessionSetup({
   onStart,
-  products,
   counts,
   isPending,
   title = "Session de contact des marques",
@@ -84,12 +83,10 @@ function ContactSessionSetup({
     );
   }
 
-  const filteredCount = products.filter((p) =>
-    matchesSessionFilters(p, {
-      contacts: selectedContacts,
-      types: selectedTypes,
-    }),
-  ).length;
+  const filteredCount = useSessionFilteredCount(
+    selectedContacts,
+    selectedTypes,
+  );
 
   return (
     <SetupContainer>

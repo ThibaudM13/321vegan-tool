@@ -120,7 +120,6 @@ function ContactSessionTool() {
     return (
       <ContactSessionSetup
         onStart={handleStart}
-        products={products}
         counts={counts}
         isPending={isPending}
       />
