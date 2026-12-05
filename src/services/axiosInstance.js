@@ -19,9 +19,7 @@ export const removeHeaderToken = () => {
   delete axiosInstance.defaults.headers.common.Authorization;
 };
 
-// Calls /auth/refresh with the HttpOnly refresh_token cookie.
-// Returns the new access token, or null when the session cannot be restored.
-export const refreshAccessToken = async () => {
+const fetchNewToken = async () => {
   try {
     const token = await axiosInstance
       .post(`${API_URL}/auth/refresh`, {}, { skipAuthRefresh: true })
@@ -34,7 +32,7 @@ export const refreshAccessToken = async () => {
 };
 
 const refreshAuth = async (failedRequest) => {
-  const newToken = await refreshAccessToken();
+  const newToken = await fetchNewToken();
   if (newToken) {
     failedRequest.response.config.headers.Authorization = `Bearer ${newToken}`;
     setHeaderToken(newToken);
