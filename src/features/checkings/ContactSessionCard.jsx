@@ -230,7 +230,7 @@ function ContactSessionCard({ product, onClose }) {
         <Modal>
           <ButtonGroup $variation="end">
             <Modal.Open opens="edit">
-              <Button $variation="accent">Modifier le produit</Button>
+              <Button $variation="secondary">Modifier le produit</Button>
             </Modal.Open>
             <Modal.Open opens="generate-message">
               <Button>Générer un message</Button>
@@ -245,7 +245,7 @@ function ContactSessionCard({ product, onClose }) {
               </a>
             )}
             <Modal.Open opens="register-contact">
-              <Button $variation="secondary">
+              <Button $variation="accent">
                 Enregistrer une prise de contact <HiOutlineForward />
               </Button>
             </Modal.Open>
