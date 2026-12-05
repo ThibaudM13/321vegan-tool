@@ -1,4 +1,4 @@
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useQuery, useQueries, keepPreviousData } from "@tanstack/react-query";
 
 import { getSearchProducts } from "@/services/apiProducts";
 import { productsKeys } from "@/features/products/queryKeyFactory";
@@ -103,6 +103,9 @@ export function useContactSessionProducts(filters, enabled = false) {
         page: 1,
         size: SESSION_PAGE_SIZE,
       }),
+    // Keep the previous list when the selection changes, so the setup does
+    // not flash a spinner on every checkbox toggle.
+    placeholderData: keepPreviousData,
     enabled,
   });
 

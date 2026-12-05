@@ -20,6 +20,7 @@ import NoDataItem from "@/ui/NoDataItem";
 import ImageZoom from "@/ui/ImageZoom";
 
 import ProductHistory from "@/features/products/ProductHistory";
+import UpdateProductForm from "@/features/products/UpdateProductForm";
 import CreateCheckingForm from "./CreateCheckingForm";
 import CheckingTable from "./CheckingTable";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
@@ -238,6 +239,9 @@ function ContactSessionCard({ product, onClose }) {
             <Modal.Open opens="register-contact">
               <Button $variation="warning">Marquer comme contacté</Button>
             </Modal.Open>
+            <Modal.Open opens="edit">
+              <Button $variation="accent">Éditer</Button>
+            </Modal.Open>
           </ButtonGroup>
 
           <Modal.Window name="generate-message">
@@ -246,6 +250,10 @@ function ContactSessionCard({ product, onClose }) {
 
           <Modal.Window name="register-contact">
             <CreateCheckingForm product={product} onCloseModal={onClose} />
+          </Modal.Window>
+
+          <Modal.Window name="edit">
+            <UpdateProductForm productToUpdate={product} />
           </Modal.Window>
         </Modal>
       </Section>
