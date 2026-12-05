@@ -33,6 +33,21 @@ const CompletedText = styled.p`
 
 const STORAGE_KEY = "contact-session";
 
+function shuffle(list) {
+  const shuffled = [...list];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function toggleValue(list, value) {
+  return list.includes(value)
+    ? list.filter((v) => v !== value)
+    : [...list, value];
+}
+
 // The session lives in sessionStorage so that navigating away (e.g. to the
 // brand detail page) and coming back does not lose the current session.
 function loadSession() {
@@ -85,33 +100,19 @@ function ContactSessionTool() {
     true,
   );
 
-  function toggleInList(setter) {
-    return (value) =>
-      setter((prev) =>
-        prev.includes(value)
-          ? prev.filter((v) => v !== value)
-          : [...prev, value],
-      );
-  }
-
   // Shuffle to reduce collision risk when multiple contributors contact brands at the same time
   function handleStart() {
     const filtered = products.filter((p) =>
       matchesSessionFilters(p, { contacts, types }),
     );
 
-    const shuffled = [...filtered];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
-    setProductSnapshot(shuffled);
+    setProductSnapshot(shuffle(filtered));
     setCurrentIndex(0);
     setPhase("contacting");
   }
 
-  const handleProductComplete = useCallback(() => {
+  // Used both to skip a product and when a product is marked as contacted
+  const advance = useCallback(() => {
     const next = currentIndex + 1;
     if (next >= productSnapshot.length) {
       setPhase("completed");
@@ -119,15 +120,6 @@ function ContactSessionTool() {
       setCurrentIndex(next);
     }
   }, [currentIndex, productSnapshot.length]);
-
-  function handleSkip() {
-    const next = currentIndex + 1;
-    if (next >= productSnapshot.length) {
-      setPhase("completed");
-    } else {
-      setCurrentIndex(next);
-    }
-  }
 
   function handleQuit() {
     setPhase("setup");
@@ -145,8 +137,8 @@ function ContactSessionTool() {
         isPending={isPending}
         contacts={contacts}
         types={types}
-        onToggleContact={toggleInList(setContacts)}
-        onToggleType={toggleInList(setTypes)}
+        onToggleContact={(v) => setContacts((prev) => toggleValue(prev, v))}
+        onToggleType={(v) => setTypes((prev) => toggleValue(prev, v))}
       />
     );
   }
@@ -172,14 +164,14 @@ function ContactSessionTool() {
       <ValidatorProgress
         current={currentIndex}
         total={productSnapshot.length}
-        onSkip={handleSkip}
+        onSkip={advance}
         onQuit={handleQuit}
         label="Produit"
       />
       <ContactSessionCard
         key={currentProduct.ean}
         product={currentProduct}
-        onClose={handleProductComplete}
+        onClose={advance}
       />
     </>
   );
