@@ -1,176 +1,223 @@
 import { useNavigate } from "react-router-dom";
+
 import {
-  HiAtSymbol,
-  HiArrowTopRightOnSquare,
-  HiOutlineExclamationTriangle,
-  HiOutlineTag,
-} from "react-icons/hi2";
+  PRODUCT_STATUSES,
+  PRODUCT_STATES,
+  PRODUCT_TYPES,
+  S3_STORAGE_URL,
+} from "@/utils/constants";
 
-import { PRODUCT_STATES, PRODUCT_TYPES, S3_STORAGE_URL } from "@/utils/constants";
-
-import Modal from "@/ui/Modal";
-import Button from "@/ui/Button";
+import HeaderDetail from "@/ui/HeaderDetail";
+import Section from "@/ui/Section";
+import DataBox from "@/ui/DataBox";
 import ButtonGroup from "@/ui/ButtonGroup";
 import ButtonText from "@/ui/ButtonText";
-import DataBox from "@/ui/DataBox";
-import Heading from "@/ui/Heading";
-import ImageZoom from "@/ui/ImageZoom";
-import NoDataItem from "@/ui/NoDataItem";
-import Section from "@/ui/Section";
+import Button from "@/ui/Button";
 import Tag from "@/ui/Tag";
-
-import styled from "styled-components";
+import Modal from "@/ui/Modal";
+import DataItem from "@/ui/DataItem";
+import NoDataItem from "@/ui/NoDataItem";
+import ImageZoom from "@/ui/ImageZoom";
 
 import ProductHistory from "@/features/products/ProductHistory";
 import CreateCheckingForm from "./CreateCheckingForm";
 import CheckingTable from "./CheckingTable";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
 
-const CardHeader = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.6rem;
-`;
+import { PiPlant } from "react-icons/pi";
+import { HiOutlineCheckCircle } from "react-icons/hi2";
 
-const CardBody = styled.div`
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 3.2rem;
-  align-items: start;
-`;
+import styled from "styled-components";
 
-const DetailList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-`;
-
-const Detail = styled.div`
-  display: grid;
-  grid-template-columns: 16rem 1fr;
-  align-items: center;
-  gap: 1.2rem;
-`;
-
-const DetailLabel = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  font-weight: 500;
-
-  & svg {
-    width: 2rem;
-    height: 2rem;
-    color: var(--color-brand-600);
+const ProductDataBox = styled(DataBox)`
+  & > section:last-child {
+    padding-top: 0;
+    padding-bottom: 4rem;
   }
 `;
 
-const BrandLine = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
+const SmallBox = styled.div`
+  font-size: 1.4rem;
+`;
 
-  & a {
-    display: inline-flex;
-    color: var(--color-brand-600);
+const InfoBox = styled.div`
+  display: grid;
+  grid-template-areas:
+    "state status type"
+    "name name brand"
+    "description description description"
+    "problem problem problem"
+    "img img img";
+  gap: 4rem;
+
+  & div:first-child {
+    grid-area: state;
+  }
+  & div:nth-child(2) {
+    grid-area: status;
+  }
+  & div:nth-child(3) {
+    grid-area: type;
+  }
+  & div:nth-child(4) {
+    grid-area: name;
+  }
+  & div:nth-child(5) {
+    grid-area: brand;
+  }
+  & div:nth-child(6) {
+    grid-area: description;
+  }
+  & div:nth-child(7) {
+    grid-area: problem;
+  }
+
+  & div:last-child {
+    grid-area: img;
   }
 `;
 
 // Card shown for each product during a contact session.
-// It reuses the existing contact workflow: generate a message, then register the contact.
+// Same layout as the product detail page, with the session actions on top.
 function ContactSessionCard({ product, onClose }) {
   const navigate = useNavigate();
   const {
     id: productId,
     ean,
     name,
-    image,
     brand,
-    problem_description,
+    status,
     state,
     product_type,
+    description,
+    problem_description,
+    image,
     checkings,
   } = product;
 
   return (
-    <DataBox>
-      <Section>
-        <CardHeader>
-          <Heading as="h2">{name || "Produit sans nom"}</Heading>
-          <Tag type={PRODUCT_TYPES[product_type]?.color}>
-            {PRODUCT_TYPES[product_type]?.label}
-          </Tag>
-          <Tag type={PRODUCT_STATES[state]?.color}>
-            {PRODUCT_STATES[state]?.label}
-          </Tag>
-        </CardHeader>
-      </Section>
+    <ProductDataBox>
+      <HeaderDetail type={PRODUCT_STATUSES[status]?.color || "grey"}>
+        <div>
+          <PiPlant />
+          <p>
+            Ean <span>{ean}</span>
+          </p>
+        </div>
+
+        <SmallBox>
+          <p>Session de contact des marques</p>
+        </SmallBox>
+      </HeaderDetail>
 
       <Section>
-        <CardBody>
-          {image && (
-            <ImageZoom src={`${S3_STORAGE_URL}/${image}`} height={60} width={60} />
-          )}
+        <InfoBox>
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="État :"
+            type="horizontal"
+          >
+            <Tag type={PRODUCT_STATES[state]?.color}>
+              {PRODUCT_STATES[state]?.label}
+            </Tag>
+          </DataItem>
 
-          <DetailList>
-            <Detail>
-              <DetailLabel>
-                <HiOutlineTag /> Code-barres
-              </DetailLabel>
-              <span>{ean}</span>
-            </Detail>
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Statut :"
+            type="horizontal"
+          >
+            <Tag type={PRODUCT_STATUSES[status]?.color}>
+              {PRODUCT_STATUSES[status]?.label}
+            </Tag>
+          </DataItem>
 
-            <Detail>
-              <DetailLabel>
-                <HiOutlineTag /> Marque
-              </DetailLabel>
-              {brand ? (
-                <BrandLine>
-                  <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
-                    {brand.name}
-                  </ButtonText>
-                  {brand.root_email && (
-                    <a href={`mailto:${brand.root_email}`} title={brand.root_email}>
-                      <HiAtSymbol />
-                    </a>
-                  )}
-                  {brand.root_contact_form_url && (
-                    <a
-                      href={brand.root_contact_form_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Ouvrir le formulaire de contact"
-                    >
-                      <HiArrowTopRightOnSquare />
-                    </a>
-                  )}
-                </BrandLine>
-              ) : (
-                <NoDataItem>Inconnue</NoDataItem>
-              )}
-            </Detail>
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Type :"
+            type="horizontal"
+          >
+            <Tag type={PRODUCT_TYPES[product_type]?.color}>
+              {PRODUCT_TYPES[product_type]?.label}
+            </Tag>
+          </DataItem>
 
-            <Detail>
-              <DetailLabel>
-                <HiOutlineExclamationTriangle /> Problèmes
-              </DetailLabel>
-              <span>{problem_description || <NoDataItem>--</NoDataItem>}</span>
-            </Detail>
-          </DetailList>
-        </CardBody>
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Dénomination :"
+            type="horizontal"
+          >
+            {name || <NoDataItem>--</NoDataItem>}
+          </DataItem>
+
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Marque :"
+            type="horizontal"
+          >
+            {brand ? (
+              <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
+                {brand.name}
+              </ButtonText>
+            ) : (
+              <NoDataItem>--</NoDataItem>
+            )}
+          </DataItem>
+
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Description :"
+            type="horizontal"
+          >
+            {description || <NoDataItem>--</NoDataItem>}
+          </DataItem>
+
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Problèmes :"
+            type="horizontal"
+          >
+            {problem_description || <NoDataItem>--</NoDataItem>}
+          </DataItem>
+
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Photo :"
+            type="horizontal"
+          >
+            {image ? (
+              <ImageZoom
+                src={`${S3_STORAGE_URL}/${image}`}
+                height={40}
+                width={80}
+              />
+            ) : (
+              <NoDataItem>--</NoDataItem>
+            )}
+          </DataItem>
+        </InfoBox>
       </Section>
 
       {checkings?.length > 0 && (
         <Section>
-          <Heading as="h3">Prises de contact</Heading>
-          <CheckingTable checkings={checkings} product={product} />
+          <DataItem
+            icon={<HiOutlineCheckCircle />}
+            label="Prises de contact :"
+            type="vertical"
+          >
+            <CheckingTable checkings={checkings} product={product} />
+          </DataItem>
         </Section>
       )}
 
       <Section>
-        <Heading as="h3">Historique des modifications</Heading>
-        <ProductHistory productId={productId} />
+        <DataItem
+          icon={<HiOutlineCheckCircle />}
+          label="Historique :"
+          type="vertical"
+        >
+          <ProductHistory productId={productId} />
+        </DataItem>
       </Section>
 
       <Section>
@@ -203,7 +250,7 @@ function ContactSessionCard({ product, onClose }) {
           </Modal.Window>
         </Modal>
       </Section>
-    </DataBox>
+    </ProductDataBox>
   );
 }
 
