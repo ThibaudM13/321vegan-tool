@@ -26,7 +26,7 @@ import CheckingTable from "./CheckingTable";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
 
 import { PiPlant } from "react-icons/pi";
-import { HiOutlineCheckCircle } from "react-icons/hi2";
+import { HiOutlineCheckCircle, HiOutlineForward } from "react-icons/hi2";
 
 import styled from "styled-components";
 
@@ -224,8 +224,11 @@ function ContactSessionCard({ product, onClose }) {
       <Section>
         <Modal>
           <ButtonGroup $variation="end">
+            <Modal.Open opens="edit">
+              <Button $variation="accent">Modifier le produit</Button>
+            </Modal.Open>
             <Modal.Open opens="generate-message">
-              <Button $variation="warning">Générer un message</Button>
+              <Button>Générer un message</Button>
             </Modal.Open>
             {brand?.root_contact_form_url && (
               <a
@@ -237,10 +240,9 @@ function ContactSessionCard({ product, onClose }) {
               </a>
             )}
             <Modal.Open opens="register-contact">
-              <Button $variation="warning">Marquer comme contacté</Button>
-            </Modal.Open>
-            <Modal.Open opens="edit">
-              <Button $variation="accent">Éditer</Button>
+              <Button $variation="secondary">
+                Enregistrer une prise de contact <HiOutlineForward />
+              </Button>
             </Modal.Open>
           </ButtonGroup>
 
