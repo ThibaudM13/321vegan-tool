@@ -238,7 +238,6 @@ function ContactSessionCard({ product, onClose }) {
             <Modal.Open opens="register-contact">
               <Button $variation="warning">Marquer comme contacté</Button>
             </Modal.Open>
-            <Button onClick={onClose}>Produit suivant</Button>
           </ButtonGroup>
 
           <Modal.Window name="generate-message">
