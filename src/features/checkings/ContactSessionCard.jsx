@@ -245,7 +245,7 @@ function ContactSessionCard({ product, onClose }) {
               </a>
             )}
             <Modal.Open opens="register-contact">
-              <Button $variation="accent">
+              <Button $variation="warning">
                 Enregistrer une prise de contact <HiOutlineForward />
               </Button>
             </Modal.Open>
