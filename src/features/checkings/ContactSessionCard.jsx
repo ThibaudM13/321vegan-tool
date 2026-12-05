@@ -21,6 +21,7 @@ import ImageZoom from "@/ui/ImageZoom";
 
 import ProductHistory from "@/features/products/ProductHistory";
 import UpdateProductForm from "@/features/products/UpdateProductForm";
+import { useProductByEan } from "@/features/products/useProductByEan";
 import CreateCheckingForm from "./CreateCheckingForm";
 import CheckingTable from "./CheckingTable";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
@@ -82,6 +83,10 @@ const InfoBox = styled.div`
 // Same layout as the product detail page, with the session actions on top.
 function ContactSessionCard({ product, onClose }) {
   const navigate = useNavigate();
+  // Live product data: the snapshot taken at session start never changes,
+  // but the detail query is invalidated on every product update.
+  const { product: freshProduct } = useProductByEan(product.ean);
+  const displayed = freshProduct || product;
   const {
     id: productId,
     ean,
@@ -94,7 +99,7 @@ function ContactSessionCard({ product, onClose }) {
     problem_description,
     image,
     checkings,
-  } = product;
+  } = displayed;
 
   return (
     <ProductDataBox>
@@ -206,7 +211,7 @@ function ContactSessionCard({ product, onClose }) {
             label="Prises de contact :"
             type="vertical"
           >
-            <CheckingTable checkings={checkings} product={product} />
+            <CheckingTable checkings={checkings} product={displayed} />
           </DataItem>
         </Section>
       )}
@@ -247,15 +252,15 @@ function ContactSessionCard({ product, onClose }) {
           </ButtonGroup>
 
           <Modal.Window name="generate-message">
-            <GenerateCheckingMessage product={product} />
+            <GenerateCheckingMessage product={displayed} />
           </Modal.Window>
 
           <Modal.Window name="register-contact">
-            <CreateCheckingForm product={product} onCloseModal={onClose} />
+            <CreateCheckingForm product={displayed} onCloseModal={onClose} />
           </Modal.Window>
 
           <Modal.Window name="edit">
-            <UpdateProductForm productToUpdate={product} />
+            <UpdateProductForm productToUpdate={displayed} />
           </Modal.Window>
         </Modal>
       </Section>
